@@ -1,10 +1,44 @@
+<p align="center">
+  <img src="docs/assets/readme-banner.jpg" alt="SOFTSEEK — 多协议 AI 客户端" width="100%">
+</p>
+
 # SOFTSEEK
 
-SOFTSEEK（SK）是一个纯 Android 原生、Kotlin + Jetpack Compose 的 DeepSeek 第三方 API 客户端。
+## ⚠️ 项目尚未完成
 
-> 本项目为第三方客户端，非 DeepSeek 官方应用。所有 AI 服务由 DeepSeek 官方提供，应用本身不提供任何代理、中转或收费服务。
+> SOFTSEEK 目前处在 **Alpha 开发中**，功能、数据结构与界面都还在变动，**尚不能达到预期效果**。
+>
+> 语音通话的真机表现（回声、延迟、打断、长时间耗电）尚未验收；导入导出、全版本适配、发布流程均未开始；部分界面只有代码实现，没有经过真机逐套验收。
+>
+> 请勿把它当作可用的成品，也不要用于生产环境或存放重要数据。
 
-## 当前状态
+SOFTSEEK（SK）是一个纯 Android 原生、Kotlin + Jetpack Compose 的 DeepSeek 第三方 API 客户端。多协议改造（OpenAI 兼容 / Anthropic Messages）与 ZL-01 视觉增量正在 `AlphaT` 分支开发，尚未合入 `main`，因此当前主分支的代码只实现 DeepSeek 协议。
+
+> 本项目为第三方客户端，与任何模型服务商无隶属关系。所有 AI 服务由你自行配置的服务商提供，应用本身不提供任何代理、中转或收费服务。
+
+## 进度快照
+
+| 阶段 | 内容 | 状态 |
+| --- | --- | --- |
+| P0 | 工具链与工程基线 | 基本完成；API 冒烟样本、设备矩阵未归档 |
+| P1 | 工程基础（Hilt、主题、导航） | 完成 |
+| P2 | Room、记忆池与清理引擎 | 完成 |
+| P3 | Provider、SSE 与基础聊天 | 完成 |
+| P4 | 多模态、模型与设置 | 基本完成；生物识别解锁 Key 未接入 |
+| P5 | 通话与离线语音 | P5-01～P5-13 完成，P5-14 真机测试进行中 |
+| ZL-01 | 视觉体系 / 协议 / 通话增量（23 项） | 在 `AlphaT` 分支进行，未合入 `main` |
+| P6 | 导入导出与全版本适配 | 未开始（0/11） |
+| P7 | 测试与发布 | 未开始（0/17） |
+
+按主任务书非可选项估算，整体约完成 66%～68%；这个数字只代表工作量，不代表可用程度。
+
+## 最近改动
+
+**分支说明**
+
+`main` 只保留可回溯的稳定基线，代码进度停在 P5（通话与离线语音）。
+
+多协议改造与 ZL-01 增量（OpenAI 兼容 / Anthropic Messages、十套视觉主题、设置一级菜单、通话页动画等）在 `AlphaT` 分支开发，尚未合入 `main`。因此本文档里涉及多协议、新视觉的描述，以 `AlphaT` 分支为准。
 
 **阶段 5：通话基础（P5，进行中）**
 
@@ -48,12 +82,12 @@ P5 尚未完成：P5-14 真机测试（用户手动验收中，回声、延迟�
 - Token 估算与 usage 校准
 - DataStore 设置体系：单 JSON 键持久化，8 组设置即时生效、重启保留
 - API Key：Android Keystore AES/GCM 加密、多 Key、备注、切换、删除，明文不落盘
-- 模型：`/models` 刷新与缓存，`deepseek-flash`（文本+图片）与 `deepseek-v4-pro`（纯文本）能力灰显
+- 模型：`/models` 刷新与缓存，支持任意模型 ID 手动填写；未返回模型元数据时自动开放思考档位
 - 模型/思考档位/最大输出可在会话内切换；参数预设保存、应用、删除、JSON 导出
 - 图片：PhotoPicker 多选、EXIF 旋转、长边 1568、JPEG 85、最多 8 张、100MB 缓存上限
 - 视觉请求：`content` 数组 + `image_url.detail`，单图 6MB 体积校验；缩略图、全屏预览、待发送删除
-- DeepSeek API Provider 抽象、DTO、Retrofit/OkHttp 网络层
-- `POST /chat/completions` 流式 SSE 解析：content、reasoning_content、finish_reason、usage、`[DONE]`
+- 通用 AI Provider 抽象、DTO、Retrofit/OkHttp 网络层；当前实现为 DeepSeek 协议
+- OpenAI `POST /chat/completions` SSE：content、reasoning_content、finish_reason、usage、`[DONE]`
 - Base URL 强制 HTTPS；代理、连接/读取/写入超时可配置，下一次请求生效
 - 余额、今日/本月/累计 token 用量与预警阈值
 - 设置页 8 组：API / 模型 / 聊天 / 通话 / 记忆 / 外观 / 数据 / 关于
@@ -98,6 +132,8 @@ $env:JAVA_HOME = "D:\Android\jdk21\jdk-21.0.13.1+2"
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
+当前只有 debug 构建，未配置发布签名，也没有上架计划；任何构建产物都仅供自测，不代表可用版本。
+
 ## 目录结构
 
 ```
@@ -131,7 +167,7 @@ app/src/main/java/io/github/we007oneday_byte/softseek/
 │   ├── auth/               # ApiKeyStore
 │   ├── context/            # ContextAssembler / TokenEstimator
 │   ├── model/              # 领域模型
-│   ├── provider/           # AiProvider / AiChatService
+│   ├── provider/           # AiProvider / RoutingAiProvider / ProviderType
 │   └── repository/         # 仓储接口
 └── ui/
     ├── components/common/   # CommonButton / SettingItem / MarkdownText
@@ -155,7 +191,7 @@ CI 工作流见 `.github/workflows/android.yml`，在 push / PR 时执行构建�
 ## 设计约束
 
 - 无 WebView：所有界面使用 Compose 原生实现
-- 无自建服务端：客户端直连 DeepSeek 官方 API
+- 无自建服务端：客户端直连你配置的 DeepSeek 服务
 - 无数据上传：API Key、聊天记录、记忆池仅保存在本机
 - 最小权限：按功能申请，不申请无关权限
 - 全 Kotlin：不引入 Java/Kotlin 混合实现
@@ -163,6 +199,49 @@ CI 工作流见 `.github/workflows/android.yml`，在 push / PR 时执行构建�
 ## 文档
 
 需求分析与开发任务书见 [`docs/SOFTSEEK_需求分析与开发任务书.md`](docs/SOFTSEEK_需求分析与开发任务书.md)。
+
+## 开源贡献边界
+
+项目以 MIT 协议开源，欢迎 Issue 与 PR，但**并非所有改动都会被接受**。下面这些边界和当前代码现状绑定，目的是守住「本地优先」和「原生实现」两条底线。
+
+分支上也有明确约定：`main` 只保留可回溯的稳定基线，未完成的增量统一进 `AlphaT` 测试分支，**不接受直接向 `main` 提交**。
+
+### 欢迎的贡献
+
+- **缺陷报告**：设备型号、Android 版本、复现步骤，以及 `filesDir/logs` 里的 `softseek-error.log` / `softseek-crash.log` 片段
+- **文档修正**：错别字、失效链接、与代码不一致的描述
+- **小范围修复**：现有界面或交互的明确 bug，且不改变既有设计语言
+- **测试补充**：单元测试、Robolectric 测试、边界与异常用例
+- **适配反馈**：特定机型、系统版本的兼容性问题与验证结论
+
+### 需要先开 Issue 讨论
+
+- **新增模型协议**：目前只有 DeepSeek 一种实现，多协议在 `AlphaT` 分支验证；再加协议要评估路由、能力矩阵与设置项成本
+- **改动数据库 schema**：`memory_pool_blocks`、`memory_heap_nodes`、`message_attachments`、`memory_pool_config` 四张表，以及记忆池清理、回收站保留策略
+- **引入新依赖**：尤其是体积大、带原生库、或需要额外权限的库
+- **跨模块重构**：包结构调整、批量重命名、大规模文件搬迁
+- **新增视觉主题**：必须遵循 [`docs/视觉主题系统任务书.md`](docs/视觉主题系统任务书.md) 的十套体系与 token 规范，而不是另起一套
+- **改动默认值**：默认 Base URL、默认模型、默认思考档位、默认最大输出、默认协议
+
+### 不接受
+
+- 引入 WebView、React Native、Flutter 等套壳方案，或把核心界面改成网页
+- 自建服务端、代理、中转、共享 Key、任何形式的「免费额度」分发
+- 统计、埋点、崩溃上报、广告、账号体系等联网采集
+- 上传或落盘明文 API Key、聊天记录、记忆池内容
+- 破坏 `minSdk 30`、纯 Kotlin、Compose 原生这三条基线
+- 与十套视觉主题冲突的全局改版，或直接替换品牌资产
+- 纯格式化、纯改名、批量调整 import 之类无法逐行审查的大 diff
+- 从 GPL/AGPL 项目复制代码，或提交无授权的字体、图标、模型、图片
+
+### 提交与合并
+
+1. 功能与修复提到 `AlphaT`，说明动机、影响范围、验证方式
+2. 一个 PR 只做一件事；同一 PR 里不要混入无关格式化
+3. 合并前必须通过 `ktlintCheck`、`lintDebug`、`testDebugUnitTest`
+4. 涉及界面的改动附截图，浅色与深色各一张
+5. 提交信息使用 `feat:` / `fix:` / `docs:` / `chore:` / `test:` 前缀
+6. 贡献即视为同意以 MIT 协议发布
 
 ## License
 
